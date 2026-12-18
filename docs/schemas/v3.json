@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://Ericson246.github.io/npu-optimize/schemas/v3.json",
+  "$id": "https://npuniversedev.github.io/npu-optimize/schemas/v3.json",
   "title": "npu-optimize Output Schema v3",
   "type": "object",
   "properties": {
@@ -110,7 +110,8 @@
         "ctx_size": { "type": "integer" },
         "flash_attn": { "type": "boolean" },
         "cache_type_k": { "type": "string" },
-        "cache_type_v": { "type": "string" }
+        "cache_type_v": { "type": "string" },
+        "cache_ram": { "type": "integer", "minimum": 0, "description": "Recommended --cache-ram for llama.cpp in MB (0 disables prompt cache). Optional extension emitted since 0.5.x; formalized in schema v5." }
       },
       "required": ["n_gpu_layers", "threads", "n_batch", "n_ubatch", "ctx_size", "flash_attn", "cache_type_k", "cache_type_v"]
     },

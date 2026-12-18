@@ -8,6 +8,7 @@ type ModelInfo struct {
 	CreatedAt   time.Time `json:"createdAt"`
 	PipelineTag string    `json:"pipeline_tag"`
 	Tags        []string  `json:"tags"`
+	ParamCount  string    `json:"param_count,omitempty"`
 	GGUFArch    string    `json:"gguf_arch"`
 	ContextLen  int       `json:"context_length"`
 	Siblings    []Sibling `json:"siblings"`
@@ -17,6 +18,7 @@ type Sibling struct {
 	RFilename string `json:"rfilename"`
 	Type      string `json:"type"`
 	Size      *int64 `json:"size,omitempty"`
+	SHA256    string `json:"sha256,omitempty"`
 }
 
 type TreeEntry struct {

@@ -1,0 +1,231 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://npuniversedev.github.io/npu-optimize/schemas/v1.json",
+  "title": "npu-optimize Output Schema v1",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "version": {
+      "type": "integer"
+    },
+    "generated_at": {
+      "type": "string"
+    },
+    "tool_version": {
+      "type": "string"
+    },
+    "backend": {
+      "type": "string"
+    },
+    "mode_used": {
+      "type": "string"
+    },
+    "viable": {
+      "type": "boolean"
+    },
+    "hardware_fingerprint": {
+      "type": "string"
+    },
+    "hardware": {
+      "type": "object",
+      "properties": {
+        "gpu": {
+          "type": "object",
+          "properties": {
+            "vendor": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "vram_total_mb": {
+              "type": "integer"
+            },
+            "vram_free_mb": {
+              "type": "integer"
+            },
+            "integrated": {
+              "type": "boolean"
+            },
+            "backends": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "string"
+                  },
+                  "detected_lib": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "version",
+                  "detected_lib"
+                ]
+              }
+            }
+          },
+          "required": [
+            "vendor",
+            "name",
+            "vram_total_mb",
+            "vram_free_mb",
+            "integrated",
+            "backends"
+          ]
+        },
+        "cpu": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "cores": {
+              "type": "integer"
+            },
+            "threads": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "name",
+            "cores",
+            "threads"
+          ]
+        },
+        "ram_total_mb": {
+          "type": "integer"
+        },
+        "ram_free_mb": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "gpu",
+        "cpu",
+        "ram_total_mb",
+        "ram_free_mb"
+      ]
+    },
+    "recommended": {
+      "type": "object",
+      "properties": {
+        "repo": {
+          "type": "string"
+        },
+        "file": {
+          "type": "string"
+        },
+        "architecture": {
+          "type": "string"
+        },
+        "architecture_type": {
+          "type": "string"
+        },
+        "multimodal": {
+          "type": "boolean"
+        },
+        "n_layers": {
+          "type": "integer"
+        },
+        "n_kv_heads": {
+          "type": "integer"
+        },
+        "head_dim": {
+          "type": "integer"
+        },
+        "fits_in_vram": {
+          "type": "boolean"
+        },
+        "vram_formula_used": {
+          "type": "string"
+        },
+        "vram_margin_mb": {
+          "type": "integer"
+        },
+        "n_gpu_layers": {
+          "type": "integer"
+        },
+        "ctx_max_estimate": {
+          "type": "integer"
+        },
+        "size_bytes": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "repo",
+        "file",
+        "architecture",
+        "architecture_type",
+        "multimodal",
+        "n_layers",
+        "n_kv_heads",
+        "head_dim",
+        "fits_in_vram",
+        "vram_formula_used",
+        "vram_margin_mb",
+        "n_gpu_layers",
+        "ctx_max_estimate",
+        "size_bytes"
+      ]
+    },
+    "inference_params": {
+      "type": "object",
+      "properties": {
+        "n_gpu_layers": {
+          "type": "integer"
+        },
+        "threads": {
+          "type": "integer"
+        },
+        "n_batch": {
+          "type": "integer"
+        },
+        "n_ubatch": {
+          "type": "integer"
+        },
+        "ctx_size": {
+          "type": "integer"
+        },
+        "flash_attn": {
+          "type": "boolean"
+        },
+        "cache_type_k": {
+          "type": "string"
+        },
+        "cache_type_v": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "n_gpu_layers",
+        "threads",
+        "n_batch",
+        "n_ubatch",
+        "ctx_size",
+        "flash_attn",
+        "cache_type_k",
+        "cache_type_v"
+      ]
+    }
+  },
+  "required": [
+    "$schema",
+    "version",
+    "generated_at",
+    "tool_version",
+    "backend",
+    "mode_used",
+    "viable",
+    "hardware_fingerprint",
+    "hardware"
+  ]
+}

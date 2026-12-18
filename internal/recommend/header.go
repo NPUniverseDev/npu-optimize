@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/Ericson246/npu-optimize/internal/hfclient"
+	"github.com/NPUniverseDev/npu-optimize/internal/hfclient"
 )
 
 var ggufRangeSizes = []int{512 * 1024, 1024 * 1024, 2 * 1024 * 1024, 4 * 1024 * 1024, 8 * 1024 * 1024, 16 * 1024 * 1024}

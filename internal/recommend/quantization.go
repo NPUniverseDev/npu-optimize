@@ -4,7 +4,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/Ericson246/npu-optimize/internal/hfclient"
+	"github.com/NPUniverseDev/npu-optimize/internal/hfclient"
 )
 
 type QuantVariant struct {

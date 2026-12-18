@@ -1,4 +1,4 @@
-module github.com/Ericson246/npu-optimize
+module github.com/NPUniverseDev/npu-optimize
 
 go 1.26.3
 

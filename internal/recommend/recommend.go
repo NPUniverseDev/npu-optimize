@@ -6,10 +6,10 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/Ericson246/npu-optimize/internal/calculator"
-	"github.com/Ericson246/npu-optimize/internal/catalog"
-	"github.com/Ericson246/npu-optimize/internal/hfclient"
-	"github.com/Ericson246/npu-optimize/internal/hwinfo"
+	"github.com/NPUniverseDev/npu-optimize/internal/calculator"
+	"github.com/NPUniverseDev/npu-optimize/internal/catalog"
+	"github.com/NPUniverseDev/npu-optimize/internal/hfclient"
+	"github.com/NPUniverseDev/npu-optimize/internal/hwinfo"
 )
 
 type Config struct {
@@ -70,7 +70,10 @@ func (c candidate) sizeOf(file string) int64 {
 type Service struct {
 	hfClient *hfclient.Client
 	catalog  *catalog.Client
-	config   Config
+	// catalogFallback permite volver a HF si el catálogo (API+snapshot+caché)
+	// no responde. Solo se activa en modo --source auto.
+	catalogFallback bool
+	config          Config
 }
 
 func NewService(hf *hfclient.Client, config Config) *Service {
@@ -80,10 +83,19 @@ func NewService(hf *hfclient.Client, config Config) *Service {
 	}
 }
 
-// WithCatalog activa el descubrimiento vía catálogo propio.
-// Si es nil, se usa Hugging Face directo.
+// WithCatalog activa el descubrimiento vía catálogo propio (forzado,
+// sin fallback a HF). Si es nil, se usa Hugging Face directo.
 func (s *Service) WithCatalog(c *catalog.Client) *Service {
 	s.catalog = c
+	s.catalogFallback = false
+	return s
+}
+
+// WithCatalogAuto activa el catálogo propio con fallback a HF:
+// si API, snapshot y caché fallan (o no hay candidatos), se busca en HF.
+func (s *Service) WithCatalogAuto(c *catalog.Client) *Service {
+	s.catalog = c
+	s.catalogFallback = true
 	return s
 }
 
@@ -94,7 +106,7 @@ func (s *Service) Recommend(hw *hwinfo.Info) (*Recommendation, error) {
 		"memory_mb", memoryMB,
 		"param_range", paramsStr)
 
-	models, err := s.searchModels(paramsStr)
+	models, err := s.searchModels(paramsStr, memoryMB)
 	if err != nil {
 		return nil, err
 	}
@@ -115,7 +127,7 @@ func (s *Service) Recommend(hw *hwinfo.Info) (*Recommendation, error) {
 		return &Recommendation{Hardware: hw}, nil
 	}
 
-	enriched, err := s.enrichCandidates(models)
+	enriched, err := s.enrichCandidates(models, memoryMB)
 	if err != nil {
 		return nil, err
 	}
@@ -157,31 +169,107 @@ func (s *Service) resolveMemoryMB(hw *hwinfo.Info) int64 {
 	return 4000
 }
 
-func (s *Service) searchModels(paramsStr string) ([]hfclient.ModelInfo, error) {
+func (s *Service) searchModels(paramsStr string, memoryMB int64) ([]hfclient.ModelInfo, error) {
 	if s.catalog != nil {
-		formats, err := s.catalog.FetchFormats()
+		cat, err := s.catalog.Fetch()
 		if err != nil {
+			if s.catalogFallback {
+				slog.Warn("catalog source unavailable, falling back to HuggingFace", "err", err)
+				return s.hfClient.SearchModels("gguf", paramsStr, 200)
+			}
 			return nil, err
 		}
-		models := catalog.ToModelInfos(formats)
-		slog.Debug("catalog source: models discovered", "count", len(models))
+		models := catalog.ToModelInfos(cat, memoryMB)
+		slog.Debug("catalog source: models discovered",
+			"count", len(models), "generated_at", cat.GeneratedAt)
+		if len(models) == 0 && s.catalogFallback {
+			slog.Warn("catalog source returned no candidates, falling back to HuggingFace")
+			return s.hfClient.SearchModels("gguf", paramsStr, 200)
+		}
 		return models, nil
 	}
 	return s.hfClient.SearchModels("gguf", paramsStr, 200)
 }
 
-func (s *Service) enrichCandidates(models []hfclient.ModelInfo) ([]candidate, error) {
+// maxHeaderFetches acota cuántos headers GGUF se descargan por recomendación.
+const maxHeaderFetches = 30
+
+// selectFinalists reduce la lista antes de descargar headers: con datos de
+// catálogo (tamaño por sibling) descarta lo que no cabe y ordena best-fit
+// (mayor fichero que aún cabe primero); sin tamaños conserva el orden de
+// búsqueda. Nunca devuelve más de maxHeaderFetches modelos.
+func selectFinalists(models []hfclient.ModelInfo, memoryMB int64) []hfclient.ModelInfo {
+	memBytes := memoryMB * 1024 * 1024
+
+	type ranked struct {
+		model   hfclient.ModelInfo
+		bestFit int64 // mayor tamaño <= memoria; -1 si desconocido o no cabe
+		index   int
+	}
+	rankedList := make([]ranked, 0, len(models))
+	for i, m := range models {
+		best := int64(-1)
+		known := false
+		for _, sib := range m.Siblings {
+			if sib.Size == nil || *sib.Size <= 0 {
+				continue
+			}
+			known = true
+			if memBytes <= 0 || (*sib.Size <= memBytes && *sib.Size > best) {
+				best = *sib.Size
+			}
+		}
+		if known && best < 0 {
+			continue // ningún fichero conocido cabe en memoria
+		}
+		rankedList = append(rankedList, ranked{model: m, bestFit: best, index: i})
+	}
+	if len(rankedList) == 0 {
+		rankedList = make([]ranked, 0, len(models))
+		for i, m := range models {
+			rankedList = append(rankedList, ranked{model: m, bestFit: -1, index: i})
+		}
+	}
+
+	sort.SliceStable(rankedList, func(a, b int) bool {
+		return rankedList[a].bestFit > rankedList[b].bestFit
+	})
+
+	out := make([]hfclient.ModelInfo, 0, min(len(rankedList), maxHeaderFetches))
+	for _, r := range rankedList {
+		if len(out) >= maxHeaderFetches {
+			break
+		}
+		out = append(out, r.model)
+	}
+	return out
+}
+
+func (s *Service) enrichCandidates(models []hfclient.ModelInfo, memoryMB int64) ([]candidate, error) {
+	models = selectFinalists(models, memoryMB)
+
+	// Tamaños y SHA desde el catálogo cuando están disponibles; HF
+	// (paths-info) solo se consulta para repos sin datos de catálogo.
+	sizes := make(map[string]int64)
+	shas := make(map[string]string)
 	repoFiles := make(map[string][]string)
 	for _, m := range models {
 		for _, sib := range m.Siblings {
-			if strings.HasSuffix(sib.RFilename, ".gguf") {
+			if !strings.HasSuffix(sib.RFilename, ".gguf") {
+				continue
+			}
+			key := m.ModelID + "|" + sib.RFilename
+			if sib.Size != nil && *sib.Size > 0 {
+				sizes[key] = *sib.Size
+			} else {
 				repoFiles[m.ModelID] = append(repoFiles[m.ModelID], sib.RFilename)
+			}
+			if sib.SHA256 != "" {
+				shas[key] = sib.SHA256
 			}
 		}
 	}
 
-	sizes := make(map[string]int64)
-	shas := make(map[string]string)
 	for repo, paths := range repoFiles {
 		entries, err := s.hfClient.GetPathsInfo(repo, paths)
 		if err != nil {
@@ -309,14 +397,25 @@ func (s *Service) scoreAll(candidates []candidate, memoryMB int64) []candidate {
 
 			params := c.header.NumParameters
 			if params <= 0 {
+				params = parseParamCountString(c.model.ParamCount)
+			}
+			if params <= 0 {
 				params = estimateParamsFromName(c.model.ModelID)
+			}
+
+			// Popularidad: la búsqueda de HF viene ordenada por descargas,
+			// así que la posición es una proxy válida. El catálogo propio
+			// no trae descargas: posición neutra (popScore = 0.5).
+			popPosition := i + 1
+			if c.model.ParamCount != "" {
+				popPosition = 100
 			}
 
 			score := scoreModel(
 				params,
 				c.archTier,
 				qm.Quant.Quality,
-				i+1,
+				popPosition,
 				c.model.CreatedAt,
 				ctxLen,
 				isMTP,

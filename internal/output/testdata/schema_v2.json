@@ -1,5 +1,5 @@
 {
-  "$schema": "https://Ericson246.github.io/npu-optimize/schemas/v2.json",
+  "$schema": "https://npuniversedev.github.io/npu-optimize/schemas/v2.json",
   "version": 2,
   "generated_at": "2026-06-24T12:00:00Z",
   "tool_version": "0.3.0",

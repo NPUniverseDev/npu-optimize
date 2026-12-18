@@ -6,10 +6,10 @@ import (
 	"io"
 	"time"
 
-	"github.com/Ericson246/npu-optimize/internal/constants"
+	"github.com/NPUniverseDev/npu-optimize/internal/constants"
 )
 
-var schemaBaseURL = "https://Ericson246.github.io/npu-optimize/schemas"
+var schemaBaseURL = "https://npuniversedev.github.io/npu-optimize/schemas"
 
 func Encode(w io.Writer, o *Output) error {
 	enc := json.NewEncoder(w)
@@ -38,7 +38,7 @@ func New(schemaVersion int) *Output {
 		Schema:      fmt.Sprintf("%s/v%d.json", schemaBaseURL, schemaVersion),
 		Version:     schemaVersion,
 		GeneratedAt: time.Now().UTC(),
-		ToolVersion: constants.Version,
+		ToolVersion: constants.VersionString(),
 		Backend:     "llama.cpp",
 	}
 }

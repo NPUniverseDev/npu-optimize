@@ -8,17 +8,17 @@ import (
 	"path/filepath"
 	goruntime "runtime"
 
-	benchflow "github.com/Ericson246/npu-optimize/internal/benchmark"
-	"github.com/Ericson246/npu-optimize/internal/cache"
-	"github.com/Ericson246/npu-optimize/internal/calculator"
-	"github.com/Ericson246/npu-optimize/internal/constants"
-	"github.com/Ericson246/npu-optimize/internal/hfclient"
-	"github.com/Ericson246/npu-optimize/internal/hwinfo"
-	"github.com/Ericson246/npu-optimize/internal/llamabench"
-	applog "github.com/Ericson246/npu-optimize/internal/logger"
-	"github.com/Ericson246/npu-optimize/internal/output"
-	"github.com/Ericson246/npu-optimize/internal/recommend"
-	"github.com/Ericson246/npu-optimize/internal/runtime"
+	benchflow "github.com/NPUniverseDev/npu-optimize/internal/benchmark"
+	"github.com/NPUniverseDev/npu-optimize/internal/cache"
+	"github.com/NPUniverseDev/npu-optimize/internal/calculator"
+	"github.com/NPUniverseDev/npu-optimize/internal/constants"
+	"github.com/NPUniverseDev/npu-optimize/internal/hfclient"
+	"github.com/NPUniverseDev/npu-optimize/internal/hwinfo"
+	"github.com/NPUniverseDev/npu-optimize/internal/llamabench"
+	applog "github.com/NPUniverseDev/npu-optimize/internal/logger"
+	"github.com/NPUniverseDev/npu-optimize/internal/output"
+	"github.com/NPUniverseDev/npu-optimize/internal/recommend"
+	"github.com/NPUniverseDev/npu-optimize/internal/runtime"
 	"github.com/spf13/cobra"
 )
 
@@ -83,7 +83,7 @@ func runBenchmark() error {
 		stgResolveConfig.Fail(err)
 		var hwErr *hwUnsupportedError
 		if errors.As(err, &hwErr) {
-			fatal(3, "hardware_unsupported", hwErr.Error())
+			fatalWithDetail(3, "hardware_unsupported", hwErr.Error(), hwErr.detail)
 		}
 		fatal(3, "hardware_unsupported", err.Error())
 	}
@@ -382,6 +382,7 @@ func runBenchmark() error {
 		MinTSTarget: benchMinTS,
 	}
 
+	cacheRAM := recommendedCacheRAMMB(hw, rec.Header, bmCtxSize)
 	result.InferenceParams = &output.InferenceParams{
 		NGPULayers: proxyBench.ProxyBenchmark.FitConfig.NGPULayers,
 		Threads:    proxyBench.ProxyBenchmark.FitConfig.NThreads,
@@ -391,10 +392,13 @@ func runBenchmark() error {
 		FlashAttn:  proxyBench.ProxyBenchmark.FitConfig.FlashAttn,
 		CacheTypeK: proxyBench.ProxyBenchmark.FitConfig.CacheTypeK,
 		CacheTypeV: proxyBench.ProxyBenchmark.FitConfig.CacheTypeV,
+		CacheRAM:   &cacheRAM,
 	}
 
 	result.BackendParams = &output.BackendParams{
-		LlamaCpp: output.LlamaCppParams{},
+		LlamaCpp: output.LlamaCppParams{
+			NoMMAP: shouldDisableMMAP(rec.FitsInVRAM, cfg.nGPULayers, hw.GPU != nil),
+		},
 	}
 
 	viable := rec.FitsInVRAM

@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Ericson246/npu-optimize/internal/hfclient"
+	"github.com/NPUniverseDev/npu-optimize/internal/hfclient"
 	"github.com/stretchr/testify/assert"
 )
 

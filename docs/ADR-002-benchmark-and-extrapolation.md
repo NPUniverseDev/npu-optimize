@@ -2,7 +2,7 @@
 
 **Date:** 2026-06-14 (v2)
 **Status:** Accepted (implementation specifics partially superseded by ADR-008)
-**Repo:** `github.com/Ericson246/npu-optimize`
+**Repo:** `github.com/NPUniverseDev/npu-optimize`
 
 ## Context
 
@@ -440,7 +440,7 @@ From v0.2.0 onwards, output uses **schema v2** (the `--output-schema-version` fl
 
 ```jsonc
 {
-  "$schema": "https://Ericson246.github.io/npu-optimize/schemas/v1.json",
+  "$schema": "https://npuniversedev.github.io/npu-optimize/schemas/v1.json",
   "version": 2,
   "tool_version": "0.2.0",
   "generated_at": "2026-06-14T12:00:00Z",
@@ -493,7 +493,7 @@ From v0.2.0 onwards, output uses **schema v2** (the `--output-schema-version` fl
 
 ```jsonc
 {
-  "$schema": "https://Ericson246.github.io/npu-optimize/schemas/v1.json",
+  "$schema": "https://npuniversedev.github.io/npu-optimize/schemas/v1.json",
   "version": 2,
   "tool_version": "0.3.0",
   "generated_at": "2026-06-14T12:00:00Z",

@@ -41,6 +41,9 @@ func ParseHeader(data []byte) (*GGUFHeader, error) {
 	h := &GGUFHeader{}
 
 	for i := uint64(0); i < metadataKvCount; i++ {
+		if r.err != nil {
+			break
+		}
 		key := r.readString()
 		value := r.readValue()
 
@@ -180,7 +183,8 @@ func (r *reader) readString() string {
 	if r.err != nil {
 		return ""
 	}
-	if int(length) > len(r.data)-r.pos {
+	// Comparar en uint64: int(length) desbordaría con longitudes > MaxInt64.
+	if length > uint64(len(r.data)-r.pos) {
 		r.err = fmt.Errorf("gguf: string length %d exceeds remaining data at offset %d", length, r.pos)
 		return ""
 	}
@@ -269,6 +273,9 @@ func (r *reader) readValue() any {
 		elemType := r.readU32()
 		count := r.readU64()
 		for i := uint64(0); i < count; i++ {
+			if r.err != nil {
+				break
+			}
 			r.skipValue(elemType)
 		}
 		return nil
@@ -299,23 +306,49 @@ func (r *reader) skipValue(vtype uint32) {
 	if r.err != nil {
 		return
 	}
+	adv := func(n int) bool {
+		if n < 0 || r.pos+n > len(r.data) {
+			r.err = fmt.Errorf("gguf: unexpected end of data at offset %d", r.pos)
+			return false
+		}
+		r.pos += n
+		return true
+	}
 	switch vtype {
 	case 0, 1, 7:
-		r.pos++
+		adv(1)
 	case 2, 3:
-		r.pos += 2
+		adv(2)
 	case 4, 5, 6:
-		r.pos += 4
+		adv(4)
 	case 8:
-		r.pos += int(r.readU64())
+		length := r.readU64()
+		if r.err != nil {
+			return
+		}
+		if length > uint64(len(r.data)-r.pos) {
+			r.err = fmt.Errorf("gguf: string length %d exceeds remaining data at offset %d", length, r.pos)
+			return
+		}
+		r.pos += int(length)
 	case 9:
 		elemType := r.readU32()
 		count := r.readU64()
 		for i := uint64(0); i < count; i++ {
+			before := r.pos
 			r.skipValue(elemType)
+			if r.err != nil {
+				return
+			}
+			if r.pos == before {
+				r.err = fmt.Errorf("gguf: zero-size array element at offset %d", r.pos)
+				return
+			}
 		}
 	case 10, 11, 12:
-		r.pos += 8
+		adv(8)
+	default:
+		r.err = fmt.Errorf("gguf: unsupported value type %d at offset %d", vtype, r.pos)
 	}
 }
 

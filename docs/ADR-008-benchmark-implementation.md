@@ -3,7 +3,7 @@
 **Date:** 2026-07-23  
 **Status:** Accepted  
 **Supersedes:** ADR-002 implementation specifics only (`llama-bench` and proxy strategy)  
-**Repo:** `github.com/Ericson246/npu-optimize`
+**Repo:** `github.com/NPUniverseDev/npu-optimize`
 
 ## Context
 

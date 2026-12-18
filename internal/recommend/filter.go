@@ -3,7 +3,7 @@ package recommend
 import (
 	"time"
 
-	"github.com/Ericson246/npu-optimize/internal/hfclient"
+	"github.com/NPUniverseDev/npu-optimize/internal/hfclient"
 )
 
 const maxModelAgeMonths = 6

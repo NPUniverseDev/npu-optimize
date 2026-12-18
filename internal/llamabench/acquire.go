@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Ericson246/npu-optimize/internal/constants"
+	"github.com/NPUniverseDev/npu-optimize/internal/constants"
 )
 
 type Acquirer struct {
@@ -98,7 +98,7 @@ func (a *Acquirer) downloadTo(installDir string) error {
 	if token := githubToken(); token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)
 	}
-	req.Header.Set("User-Agent", constants.UserAgent)
+	req.Header.Set("User-Agent", constants.UserAgentString())
 	req.Header.Set("X-GitHub-Api-Version", "2022-11-28")
 
 	resp, err := doWithRetry(a.client(), req)
@@ -318,7 +318,7 @@ func (a *Acquirer) fetchFile(url, dst string) error {
 	if token := githubToken(); token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)
 	}
-	req.Header.Set("User-Agent", constants.UserAgent)
+	req.Header.Set("User-Agent", constants.UserAgentString())
 	resp, err := a.client().Do(req)
 	if err != nil {
 		return fmt.Errorf("download llama-bench asset: %w", err)

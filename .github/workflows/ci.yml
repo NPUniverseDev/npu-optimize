@@ -5,21 +5,74 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
 jobs:
-  validate:
+  lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
           go-version: "1.26"
+          cache: true
+      # Version fijada: "latest" rompe CI sin cambios en el repo.
+      # Subir en PR dedicado revisando .golangci.yml (formato v2).
       - uses: golangci/golangci-lint-action@v9
         with:
-          version: latest
+          version: v2.4.0
           install-mode: goinstall
-      - run: go test ./... -v -count=1
-      - run: go build ./cmd/npu-optimize
+
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.26"
+          cache: true
+      - name: Go vet
+        run: go vet ./...
+      - name: Go tests (race en Linux)
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            go test -race ./... -count=1
+          else
+            go test ./... -count=1
+          fi
+      - name: Coverage gate (Linux, mínimo 40%)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          go test -coverprofile=coverage.out ./... >/dev/null
+          total=$(go tool cover -func=coverage.out | awk '/^total:/ {gsub("%","",$3); print $3}')
+          echo "total coverage: ${total}%"
+          awk "BEGIN { exit !($total >= 40) }"
+      - name: Build CLI binary
+        shell: pwsh
+        run: |
+          if ($env:RUNNER_OS -eq "Windows") {
+            go build -o npu-optimize.exe ./cmd/npu-optimize
+          } else {
+            go build -o npu-optimize ./cmd/npu-optimize
+          }
+      - name: Smoke help commands
+        shell: pwsh
+        run: |
+          $bin = if ($env:RUNNER_OS -eq "Windows") { ".\npu-optimize.exe" } else { "./npu-optimize" }
+          & $bin --help
+          if ($LASTEXITCODE -ne 0) { throw "root --help failed with exit code $LASTEXITCODE" }
+          & $bin detect --help
+          if ($LASTEXITCODE -ne 0) { throw "detect --help failed with exit code $LASTEXITCODE" }
+          & $bin benchmark --help
+          if ($LASTEXITCODE -ne 0) { throw "benchmark --help failed with exit code $LASTEXITCODE" }
