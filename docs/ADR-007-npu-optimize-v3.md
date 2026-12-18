@@ -1,8 +1,8 @@
 # ADR-007: npu-optimize v0.3.0 — Architecture
 
 **Date:** 2026-06-26
-**Status:** Accepted
-**Repo:** `github.com/Ericson246/npu-optimize`
+**Status:** Accepted (identidad de repo y flujo HF-only superseded por ADR-009)
+**Repo:** `github.com/NPUniverseDev/npu-optimize`
 
 ## Context
 

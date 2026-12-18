@@ -2,7 +2,7 @@
 
 **Date:** 2026-06-14
 **Status:** Accepted
-**Repo:** `github.com/Ericson246/npu-optimize`
+**Repo:** `github.com/NPUniverseDev/npu-optimize`
 
 ## Context
 

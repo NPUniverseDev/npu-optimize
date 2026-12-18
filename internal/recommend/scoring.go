@@ -3,6 +3,8 @@ package recommend
 import (
 	"fmt"
 	"math"
+	"strconv"
+	"strings"
 	"time"
 )
 
@@ -63,6 +65,34 @@ func scoreModel(numParams int64, archTier ArchTier, quantQuality float64,
 		MTPBonus:      mtpBonus,
 		Total:         total,
 	}
+}
+
+// parseParamCountString convierte "33.4B"/"0.6B"/"7M" del catálogo a parámetros.
+func parseParamCountString(s string) int64 {
+	s = strings.TrimSpace(strings.ToLower(s))
+	if s == "" {
+		return 0
+	}
+	mult := float64(1)
+	switch {
+	case strings.HasSuffix(s, "b"):
+		mult = 1e9
+		s = strings.TrimSuffix(s, "b")
+	case strings.HasSuffix(s, "m"):
+		mult = 1e6
+		s = strings.TrimSuffix(s, "m")
+	case strings.HasSuffix(s, "g"):
+		mult = 1e9
+		s = strings.TrimSuffix(s, "g")
+	case strings.HasSuffix(s, "k"):
+		mult = 1e3
+		s = strings.TrimSuffix(s, "k")
+	}
+	v, err := strconv.ParseFloat(strings.TrimSpace(s), 64)
+	if err != nil || v <= 0 {
+		return 0
+	}
+	return int64(v * mult)
 }
 
 func paramRange(memoryMB int64) string {

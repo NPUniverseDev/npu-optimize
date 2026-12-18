@@ -7,7 +7,7 @@ This project follows the [Contributor Covenant v2.1](.github/CODE_OF_CONDUCT.md)
 ## Setup
 
 ```bash
-git clone https://github.com/Ericson246/npu-optimize
+git clone https://github.com/NPUniverseDev/npu-optimize
 cd npu-optimize
 go mod tidy
 go build ./cmd/npu-optimize
@@ -58,4 +58,4 @@ Use the [bug report template](.github/ISSUE_TEMPLATE/bug_report.yml).
 
 ## Feature Requests
 
-Direct to [GitHub Discussions](https://github.com/Ericson246/npu-optimize/discussions).
+Direct to [GitHub Discussions](https://github.com/NPUniverseDev/npu-optimize/discussions).

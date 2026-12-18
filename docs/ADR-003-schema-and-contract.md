@@ -2,7 +2,7 @@
 
 **Date:** 2026-06-14
 **Status:** Obsoleto — el contrato vivo está en README.md, schema.go y docs/schemas/
-**Repo:** `github.com/Ericson246/npu-optimize`
+**Repo:** `github.com/NPUniverseDev/npu-optimize`
 
 ## Context
 
@@ -53,7 +53,7 @@ Rules:
 
 ```jsonc
 {
-  "$schema": "https://Ericson246.github.io/npu-optimize/schemas/error-v1.json",
+  "$schema": "https://npuniversedev.github.io/npu-optimize/schemas/error-v1.json",
   "version": 1,
   "error": true,
   "error_code": 1,
@@ -91,7 +91,7 @@ The schema is defined in ADR-001 (section "Output Contract") and versioned indep
 
 ```jsonc
 {
-  "$schema": "https://Ericson246.github.io/npu-optimize/schemas/v1.json",
+  "$schema": "https://npuniversedev.github.io/npu-optimize/schemas/v1.json",
   "version": 1,
   "backend": "llama.cpp",
   "viable": true,
@@ -142,7 +142,7 @@ Main fields for any consumer:
 While obtaining a custom domain, schemas are published on GitHub Pages:
 
 ```
-https://Ericson246.github.io/npu-optimize/schemas/
+https://npuniversedev.github.io/npu-optimize/schemas/
   ├── v1.json          # Main schema v1 (v0.1.0)
   ├── v2.json          # Main schema v2 (v0.2.0+)
   └── error-v1.json    # Error schema (all versions)

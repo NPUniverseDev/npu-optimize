@@ -3,7 +3,7 @@ package benchmark
 import (
 	"fmt"
 
-	"github.com/Ericson246/npu-optimize/internal/recommend"
+	"github.com/NPUniverseDev/npu-optimize/internal/recommend"
 )
 
 type CandidateEvaluation struct {

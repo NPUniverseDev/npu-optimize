@@ -8,14 +8,14 @@ import (
 	"path/filepath"
 	goruntime "runtime"
 
-	"github.com/Ericson246/npu-optimize/internal/cache"
-	"github.com/Ericson246/npu-optimize/internal/constants"
-	"github.com/Ericson246/npu-optimize/internal/hfclient"
-	"github.com/Ericson246/npu-optimize/internal/hwinfo"
-	applog "github.com/Ericson246/npu-optimize/internal/logger"
-	"github.com/Ericson246/npu-optimize/internal/output"
-	"github.com/Ericson246/npu-optimize/internal/recommend"
-	"github.com/Ericson246/npu-optimize/internal/runtime"
+	"github.com/NPUniverseDev/npu-optimize/internal/cache"
+	"github.com/NPUniverseDev/npu-optimize/internal/constants"
+	"github.com/NPUniverseDev/npu-optimize/internal/hfclient"
+	"github.com/NPUniverseDev/npu-optimize/internal/hwinfo"
+	applog "github.com/NPUniverseDev/npu-optimize/internal/logger"
+	"github.com/NPUniverseDev/npu-optimize/internal/output"
+	"github.com/NPUniverseDev/npu-optimize/internal/recommend"
+	"github.com/NPUniverseDev/npu-optimize/internal/runtime"
 	"github.com/spf13/cobra"
 )
 
@@ -161,6 +161,50 @@ func calcVRAMMargin(vramFreeMB int64) int {
 	return int(margin)
 }
 
+// recommendedCacheRAMMB calcula el --cache-ram (MB) para llama.cpp (#13).
+// Con header GGUF: min(2 prompts * KV por token, presupuesto) acotado a
+// [0, 2048]. Sin header: heurística por RAM total ( <16GB=0, <32GB=512, resto 2048).
+// Devuelve 0 para desactivar la caché de prompts explícitamente.
+func recommendedCacheRAMMB(hw *hwinfo.Info, hdr *recommend.GGUFHeader, ctxSize int) int {
+	const maxCacheRAMMB = 2048
+	budgetMB := hw.RAMFreeMB - 1024 // reserva para SO/apps
+	if budgetMB < 0 {
+		budgetMB = 0
+	}
+
+	var wantMB int64
+	if hdr != nil && hdr.NLayer > 0 && hdr.NKVHeads > 0 && hdr.HeadDim() > 0 && ctxSize > 0 {
+		kvBytesPerToken := int64(hdr.NLayer) * int64(hdr.NKVHeads) * int64(hdr.HeadDim()) * 2 // K+V fp16
+		wantMB = int64(ctxSize) * kvBytesPerToken * 2 / (1024 * 1024)                         // 2 prompts
+	} else {
+		switch {
+		case hw.RAMTotalMB >= 32768:
+			wantMB = maxCacheRAMMB
+		case hw.RAMTotalMB >= 16384:
+			wantMB = 512
+		default:
+			wantMB = 0
+		}
+	}
+
+	if wantMB > maxCacheRAMMB {
+		wantMB = maxCacheRAMMB
+	}
+	if wantMB > budgetMB {
+		wantMB = budgetMB
+	}
+	if wantMB < 256 {
+		return 0
+	}
+	return int(wantMB)
+}
+
+// shouldDisableMMAP decide no_mmap (#14): solo con offload completo a GPU
+// activa (el modelo cabe en VRAM), mmap duplica RAM sin beneficio.
+func shouldDisableMMAP(fitsInVRAM bool, nGPULayers int, hasGPU bool) bool {
+	return fitsInVRAM && nGPULayers == -1 && hasGPU
+}
+
 type hwUnsupportedError struct {
 	msg    string
 	detail map[string]any
@@ -205,7 +249,7 @@ func runDetect() error {
 		stgResolveConfig.Fail(err)
 		var hwErr *hwUnsupportedError
 		if errors.As(err, &hwErr) {
-			fatal(3, "hardware_unsupported", hwErr.Error())
+			fatalWithDetail(3, "hardware_unsupported", hwErr.Error(), hwErr.detail)
 		}
 		fatal(3, "hardware_unsupported", err.Error())
 	}
@@ -233,10 +277,10 @@ func runDetect() error {
 	if osc < 1 {
 		osc = 1
 	}
-	if osc > 3 {
+	if osc > 5 {
 		slog.Warn("requested schema version not available, using highest available",
-			"requested", osc, "used", 3)
-		osc = 3
+			"requested", osc, "used", 5)
+		osc = 5
 	}
 	stgSchema.Done("used", osc)
 
@@ -302,8 +346,13 @@ func runDetect() error {
 				"source", entry.SourceName,
 				"version", ver,
 			)
-			result.Version = 3
-			result.Schema = "https://Ericson246.github.io/npu-optimize/schemas/v3.json"
+			// runtime_recommendation existe desde schema v2: si se pidió v1
+			// se negocia v2 en lugar de forzar v3 en silencio.
+			if osc < 2 {
+				osc = 2
+				result.Version = osc
+				result.Schema = fmt.Sprintf("https://npuniversedev.github.io/npu-optimize/schemas/v%d.json", osc)
+			}
 			result.RuntimeRecommend = &output.RuntimeRecommend{
 				Backend:        entry.Backend,
 				BackendVersion: entry.BackendVersion,
@@ -395,6 +444,7 @@ func runDetect() error {
 		threads = 4
 	}
 
+	cacheRAM := recommendedCacheRAMMB(hw, rec.Header, ctxSize)
 	result.InferenceParams = &output.InferenceParams{
 		NGPULayers: cfg.nGPULayers,
 		Threads:    threads,
@@ -404,11 +454,12 @@ func runDetect() error {
 		FlashAttn:  cfg.flashAttn,
 		CacheTypeK: "q8_0",
 		CacheTypeV: "q8_0",
+		CacheRAM:   &cacheRAM,
 	}
 
 	result.BackendParams = &output.BackendParams{
 		LlamaCpp: output.LlamaCppParams{
-			NoMMAP:   false,
+			NoMMAP:   shouldDisableMMAP(rec.FitsInVRAM, cfg.nGPULayers, hw.GPU != nil),
 			MLock:    false,
 			CPUMoE:   false,
 			SpecType: nil,

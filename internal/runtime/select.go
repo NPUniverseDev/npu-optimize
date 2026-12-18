@@ -5,7 +5,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/Ericson246/npu-optimize/internal/hwinfo"
+	"github.com/NPUniverseDev/npu-optimize/internal/hwinfo"
 )
 
 type Backend int

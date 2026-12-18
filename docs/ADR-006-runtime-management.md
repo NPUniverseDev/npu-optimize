@@ -10,13 +10,13 @@ npu-optimize recommends llama.cpp runtimes to external apps (npu-agent, etc.) ba
 1. Detect available GPU backends (CUDA, ROCm, OpenVINO, Vulkan, Metal) via toolkit/library presence
 2. Map hardware + platform to the optimal llama.cpp runtime binary
 3. Return a download URL + metadata that the external app can use to acquire the runtime
-4. Support multiple sources: upstream (ggml-org/llama.cpp) for standard builds, Ericson246/llama.cpp for custom builds (OpenVINO with fixes, Android)
+4. Support multiple sources: upstream (ggml-org/llama.cpp) for standard builds, NPUniverseDev/llama.cpp for custom builds (OpenVINO with fixes, Android)
 
 ## Decision
 
 ### Runtime Catalog
 
-A JSON catalog hosted at `https://Ericson246.github.io/npu-optimize/runtime-catalog.json` maps backends to downloadable assets:
+A JSON catalog hosted at `https://npuniversedev.github.io/npu-optimize/runtime-catalog.json` maps backends to downloadable assets:
 
 ```json
 {
@@ -52,15 +52,15 @@ A JSON catalog hosted at `https://Ericson246.github.io/npu-optimize/runtime-cata
       }
     },
     {
-      "name": "Ericson246/llama.cpp",
-      "repo": "Ericson246/llama.cpp",
+      "name": "NPUniverseDev/llama.cpp",
+      "repo": "NPUniverseDev/llama.cpp",
       "runtimes": {
         "windows-openvino-x64": {
           "platform": "windows",
           "arch": "x64",
           "backend": "openvino",
           "version": "b9704",
-          "download_url": "https://github.com/Ericson246/llama.cpp/releases/download/v0.0.14/llama-server-windows-openvino-x64.zip",
+          "download_url": "https://github.com/NPUniverseDev/llama.cpp/releases/download/v0.0.14/llama-server-windows-openvino-x64.zip",
           "sha256": "...",
           "size_bytes": 10500000,
           "format": "zip"
@@ -70,7 +70,7 @@ A JSON catalog hosted at `https://Ericson246.github.io/npu-optimize/runtime-cata
           "arch": "arm64",
           "backend": "vulkan",
           "version": "b9704",
-          "download_url": "https://github.com/Ericson246/llama.cpp/releases/download/v0.0.14/llama-server-android-arm64",
+          "download_url": "https://github.com/NPUniverseDev/llama.cpp/releases/download/v0.0.14/llama-server-android-arm64",
           "sha256": "...",
           "size_bytes": 76000000,
           "format": "binary"
@@ -113,7 +113,7 @@ Added `runtime_recommendation` field:
   "runtime_recommendation": {
     "backend": "openvino",
     "version": "b9704",
-    "source": "Ericson246/llama.cpp",
+    "source": "NPUniverseDev/llama.cpp",
     "download_url": "https://...",
     "sha256": "...",
     "size_bytes": 10500000,

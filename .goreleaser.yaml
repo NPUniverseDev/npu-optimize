@@ -8,8 +8,8 @@ builds:
   - main: ./cmd/npu-optimize
     binary: npu-optimize
     ldflags:
-      - -X github.com/Ericson246/npu-optimize/internal/constants.Version={{ .Version }}
-      - -X github.com/Ericson246/npu-optimize/internal/constants.UserAgent=npu-optimize/{{ .Version }}
+      - -X github.com/NPUniverseDev/npu-optimize/internal/constants.Version={{ .Version }}
+      - -X github.com/NPUniverseDev/npu-optimize/internal/constants.UserAgent=npu-optimize/{{ .Version }}
     env:
       - CGO_ENABLED=0
     goos:

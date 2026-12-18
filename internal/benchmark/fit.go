@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/Ericson246/npu-optimize/internal/cache"
-	"github.com/Ericson246/npu-optimize/internal/llamabench"
+	"github.com/NPUniverseDev/npu-optimize/internal/cache"
+	"github.com/NPUniverseDev/npu-optimize/internal/llamabench"
 )
 
 type Orchestrator struct {

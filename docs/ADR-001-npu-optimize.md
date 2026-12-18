@@ -1,8 +1,8 @@
 # ADR-001: npu-optimize — Architecture
 
 **Date:** 2026-06-14 (v2)
-**Status:** Obsoleto — sustituido por ADR-007
-**Repo:** `github.com/Ericson246/npu-optimize`
+**Status:** Obsoleto - sustituido por ADR-007; repo/dominio y roadmap actuales en ADR-009 y ROADMAP.md
+**Repo:** `github.com/NPUniverseDev/npu-optimize`
 
 ## Context
 
@@ -25,7 +25,7 @@ In-depth research of the current state of:
 | **Language** | Go 1.26+ |
 | **Structure** | `cmd/npu-optimize/main.go` + `internal/` (standard Go open-source) |
 | **License** | MIT |
-| **Repo** | `github.com/Ericson246/npu-optimize` |
+| **Repo** | `github.com/NPUniverseDev/npu-optimize` |
 | **Distribution** | Single binary via goreleaser (CGO_ENABLED=0). Targets: windows/amd64, windows/arm64, linux/amd64, linux/arm64. macOS, Android, iOS on future roadmap. |
 
 ### Design Principles
@@ -414,7 +414,7 @@ Full implementation in v0.2.0. v0.1.0 only has skeleton structure.
 
 ```jsonc
 {
-  "$schema": "https://Ericson246.github.io/npu-optimize/schemas/v1.json",
+  "$schema": "https://npuniversedev.github.io/npu-optimize/schemas/v1.json",
   "version": 1,
   "generated_at": "2026-06-14T12:00:00Z",
   "tool_version": "0.1.0",

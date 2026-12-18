@@ -3,6 +3,7 @@ package runtime
 import (
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -74,4 +75,15 @@ func TestFetchCatalog_InvalidJSON(t *testing.T) {
 
 	_, err := FetchCatalog(srv.URL)
 	assert.Error(t, err)
+}
+
+// TestEmbeddedCatalogMatchesPublicCopy garantiza que la copia embebida en el
+// binario y la pública de docs/ no divergen (las escribe tools/sync-catalog).
+func TestEmbeddedCatalogMatchesPublicCopy(t *testing.T) {
+	embedded, err := os.ReadFile("runtime-catalog.json")
+	require.NoError(t, err)
+	public, err := os.ReadFile("../../docs/runtime-catalog.json")
+	require.NoError(t, err)
+	assert.Equal(t, string(public), string(embedded),
+		"embedded runtime catalog diverged from docs/runtime-catalog.json; run tools/sync-catalog")
 }

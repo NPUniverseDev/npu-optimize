@@ -8,9 +8,9 @@ import (
 
 func TestAppConstants(t *testing.T) {
 	assert.Equal(t, "npu-optimize", AppName)
-	assert.Equal(t, "0.3.0", Version)
 	assert.Equal(t, "MIT", License)
-	assert.Equal(t, "npu-optimize/0.3.0", UserAgent)
+	assert.Equal(t, "0.5.0-dev", VersionString())
+	assert.Equal(t, "npu-optimize/0.5.0-dev", UserAgentString())
 }
 
 func TestDefaultValues(t *testing.T) {

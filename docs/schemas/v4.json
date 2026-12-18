@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://Ericson246.github.io/npu-optimize/schemas/v4.json",
+  "$id": "https://npuniversedev.github.io/npu-optimize/schemas/v4.json",
   "title": "npu-optimize Output Schema v4",
   "type": "object",
   "properties": {

@@ -3,7 +3,7 @@ package calculator_test
 import (
 	"testing"
 
-	calc "github.com/Ericson246/npu-optimize/internal/calculator"
+	calc "github.com/NPUniverseDev/npu-optimize/internal/calculator"
 	"github.com/stretchr/testify/assert"
 )
 

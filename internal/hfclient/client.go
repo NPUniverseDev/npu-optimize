@@ -11,11 +11,9 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/Ericson246/npu-optimize/internal/cache"
-	"github.com/Ericson246/npu-optimize/internal/constants"
+	"github.com/NPUniverseDev/npu-optimize/internal/cache"
+	"github.com/NPUniverseDev/npu-optimize/internal/constants"
 )
-
-const userAgent = "npu-optimize/0.1.0"
 
 type AuthError struct {
 	msg string
@@ -47,7 +45,7 @@ func (c *Client) SetCache(cache *cache.Cache) {
 }
 
 func (c *Client) setHeaders(req *http.Request) {
-	req.Header.Set("User-Agent", userAgent)
+	req.Header.Set("User-Agent", constants.UserAgentString())
 	if c.token != "" {
 		req.Header.Set("Authorization", "Bearer "+c.token)
 	}

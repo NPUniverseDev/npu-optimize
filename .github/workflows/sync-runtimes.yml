@@ -61,12 +61,20 @@ jobs:
         run: |
           go test -tags=integration ./internal/llamabench -v -count=1
 
+      # Validación previa: el commit del bot nunca debe dejar CI en rojo.
+      - name: Validate synced catalogs
+        run: |
+          go vet ./tools/sync-catalog/ ./internal/runtime/
+          go test ./tools/sync-catalog/ ./internal/runtime/ -count=1
+          test -f docs/runtime-catalog.json
+          diff docs/runtime-catalog.json internal/runtime/runtime-catalog.json
+
       - name: Commit if changed
         run: |
-          if ! git diff --exit-code docs/runtime-catalog.json; then
+          if ! git diff --exit-code docs/runtime-catalog.json internal/runtime/runtime-catalog.json; then
             git config user.name "npu-optimize bot"
             git config user.email "bot@npu-optimize.dev"
-            git add docs/runtime-catalog.json
+            git add docs/runtime-catalog.json internal/runtime/runtime-catalog.json
             git commit -m "chore: sync runtime catalog ($(date +%Y-%m-%d))"
             git push
           else

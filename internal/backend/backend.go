@@ -1,6 +1,6 @@
 package backend
 
-import "github.com/Ericson246/npu-optimize/internal/hwinfo"
+import "github.com/NPUniverseDev/npu-optimize/internal/hwinfo"
 
 type Type string
 

@@ -1,12 +1,27 @@
 package cmd
 
 import (
-	"fmt"
 	"log/slog"
 	"os"
+	"sort"
 
-	"github.com/Ericson246/npu-optimize/internal/output"
+	"github.com/NPUniverseDev/npu-optimize/internal/output"
 )
+
+// fatalWithDetail emite el error incluyendo el detalle estructurado
+// (p. ej. ram_free_mb/ram_required) en el campo "details".
+func fatalWithDetail(exitCode int, errType string, msg string, detail map[string]any) {
+	args := make([]any, 0, len(detail)*2)
+	keys := make([]string, 0, len(detail))
+	for k := range detail {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	for _, k := range keys {
+		args = append(args, k, detail[k])
+	}
+	fatal(exitCode, errType, msg, args...)
+}
 
 func fatal(exitCode int, errType string, msg string, args ...any) {
 	slog.Error(msg, args...)
@@ -21,8 +36,13 @@ func argsToMap(args []any) map[string]any {
 	m := make(map[string]any, len(args)/2)
 	for i := 0; i < len(args)-1; i += 2 {
 		key, ok := args[i].(string)
-		if ok {
-			m[key] = fmt.Sprintf("%v", args[i+1])
+		if !ok {
+			continue
+		}
+		if err, isErr := args[i+1].(error); isErr {
+			m[key] = err.Error()
+		} else {
+			m[key] = args[i+1]
 		}
 	}
 	return m

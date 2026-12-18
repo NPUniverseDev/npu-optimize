@@ -2,7 +2,7 @@
 
 **Date:** 2026-06-14
 **Status:** Accepted
-**Repo:** `github.com/Ericson246/npu-optimize`
+**Repo:** `github.com/NPUniverseDev/npu-optimize`
 
 ## Context
 
@@ -76,7 +76,7 @@ Installation
 ‾‾‾‾‾‾‾‾‾‾‾
   # From GitHub Releases
   # Or from source
-  go install github.com/Ericson246/npu-optimize@latest
+  go install github.com/NPUniverseDev/npu-optimize@latest
 
 Technical documentation
 ‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾
@@ -222,10 +222,10 @@ body:
 blank_issues_enabled: false
 contact_links:
   - name: Feature Request / Idea
-    url: https://github.com/Ericson246/npu-optimize/discussions
+    url: https://github.com/NPUniverseDev/npu-optimize/discussions
     about: Feature suggestions go to Discussions, not Issues
   - name: Question / Doubt
-    url: https://github.com/Ericson246/npu-optimize/discussions
+    url: https://github.com/NPUniverseDev/npu-optimize/discussions
     about: General questions and discussions
 ```
 
@@ -259,7 +259,7 @@ style: github
 template: CHANGELOG.tpl.md
 info:
   title: CHANGELOG
-  repository_url: https://github.com/Ericson246/npu-optimize
+  repository_url: https://github.com/NPUniverseDev/npu-optimize
 options:
   commits:
     filters:
@@ -304,7 +304,7 @@ test: add tests for extrapolation formula
 
 ## Reporting a Vulnerability
 
-Open an issue at https://github.com/Ericson246/npu-optimize/issues
+Open an issue at https://github.com/NPUniverseDev/npu-optimize/issues
 or contact the maintainers directly.
 
 Do not use email for critical vulnerabilities.

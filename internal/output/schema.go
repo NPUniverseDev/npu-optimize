@@ -132,6 +132,9 @@ type InferenceParams struct {
 	FlashAttn  bool   `json:"flash_attn"`
 	CacheTypeK string `json:"cache_type_k"`
 	CacheTypeV string `json:"cache_type_v"`
+	// CacheRAM es el --cache-ram recomendado (MB) para llama.cpp.
+	// nil = no emitir (dejando el default de llama-server); 0 = desactivar.
+	CacheRAM *int `json:"cache_ram,omitempty"`
 }
 
 type BackendParams struct {

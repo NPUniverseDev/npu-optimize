@@ -20,6 +20,7 @@ type Asset struct {
 	Size               int64  `json:"size"`
 	URL                string `json:"url"`
 	BrowserDownloadURL string `json:"browser_download_url"`
+	Digest             string `json:"digest"`
 }
 
 type Catalog struct {
@@ -124,9 +125,13 @@ func main() {
 			os.Exit(1)
 		}
 
-		if err := os.WriteFile("docs/runtime-catalog.json", out, 0644); err != nil {
-			fmt.Fprintf(os.Stderr, "error: writing catalog: %v\n", err)
-			os.Exit(1)
+		// Se escriben ambas copias en el mismo commit: la pública
+		// (GitHub Pages) y la embebida en el binario. Nunca deben divergir.
+		for _, path := range []string{"docs/runtime-catalog.json", "internal/runtime/runtime-catalog.json"} {
+			if err := os.WriteFile(path, out, 0644); err != nil {
+				fmt.Fprintf(os.Stderr, "error: writing catalog %s: %v\n", path, err)
+				os.Exit(1)
+			}
 		}
 
 		fmt.Println("catalog updated successfully")
@@ -303,6 +308,7 @@ func updateEntry(repo, id string, entry *RuntimeEntry, release *Release) bool {
 				repo, release.TagName, newAssetName,
 			)
 			entry.SizeBytes = asset.Size
+			entry.SHA256 = assetSHA256(asset)
 			entry.Version = release.TagName
 			if bv := extractBackendVersion(asset.Name, entry.Backend); bv != "" && entry.BackendVersion != bv {
 				entry.BackendVersion = bv
@@ -324,6 +330,7 @@ func updateEntry(repo, id string, entry *RuntimeEntry, release *Release) bool {
 		repo, release.TagName, best.Name,
 	)
 	entry.SizeBytes = best.Size
+	entry.SHA256 = assetSHA256(*best)
 	entry.Version = release.TagName
 	if bv := extractBackendVersion(best.Name, entry.Backend); bv != "" && entry.BackendVersion != bv {
 		// Only update backend_version if entry had one (cuda) or backend is cuda.
@@ -333,6 +340,11 @@ func updateEntry(repo, id string, entry *RuntimeEntry, release *Release) bool {
 	}
 	fmt.Printf("  updated %s: %s -> %s (fuzzy: %s)\n", id, oldTag, release.TagName, best.Name)
 	return true
+}
+
+// assetSHA256 extrae el hex del digest "sha256:<hex>" de un asset de GitHub.
+func assetSHA256(a Asset) string {
+	return strings.TrimPrefix(strings.ToLower(a.Digest), "sha256:")
 }
 
 func findBestAsset(entry *RuntimeEntry, release *Release) *Asset {

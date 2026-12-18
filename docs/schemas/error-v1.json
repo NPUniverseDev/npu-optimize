@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://npuniversedev.github.io/npu-optimize/schemas/error-v1.json",
+  "title": "npu-optimize Error Output Schema v1",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "version": {
+      "type": "integer",
+      "const": 1
+    },
+    "error": {
+      "type": "boolean",
+      "const": true
+    },
+    "error_code": {
+      "type": "integer"
+    },
+    "error_type": {
+      "type": "string"
+    },
+    "message": {
+      "type": "string"
+    },
+    "details": {
+      "type": [
+        "object",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "$schema",
+    "version",
+    "error",
+    "error_code",
+    "error_type",
+    "message"
+  ]
+}

@@ -4,11 +4,13 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"path/filepath"
 	"time"
 
-	"github.com/Ericson246/npu-optimize/internal/catalog"
-	"github.com/Ericson246/npu-optimize/internal/logger"
-	"github.com/Ericson246/npu-optimize/internal/recommend"
+	"github.com/NPUniverseDev/npu-optimize/internal/catalog"
+	"github.com/NPUniverseDev/npu-optimize/internal/constants"
+	"github.com/NPUniverseDev/npu-optimize/internal/logger"
+	"github.com/NPUniverseDev/npu-optimize/internal/recommend"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 )
@@ -55,7 +57,7 @@ func init() {
 	pf.IntVar(&outputSchemaVer, "output-schema-version", 1, "Requested output schema version")
 	pf.CountVarP(&verbose, "verbose", "v", "Verbosity level (-v, -vv, -vvv)")
 	pf.StringVar(&cfgFile, "config", "", "Path to config file")
-	pf.StringVar(&llamaBenchVersion, "llama-bench-version", "b9180", "llama-bench version to use")
+	pf.StringVar(&llamaBenchVersion, "llama-bench-version", constants.LlamaBenchVersion, "llama-bench version to use")
 	pf.StringVar(&logFormat, "log-format", "text", "Log format: text or json")
 	pf.StringVar(&runtimeCatalogURL, "runtime-catalog-url", "", "Override runtime catalog URL (empty uses embedded catalog)")
 	pf.StringVar(&sourceMode, "source", "", "Model discovery: auto|catalog|hf (default auto; also NPU_OPTIMIZE_SOURCE)")
@@ -67,6 +69,8 @@ func init() {
 	_ = viper.BindPFlag("verbose", pf.Lookup("verbose"))
 	_ = viper.BindPFlag("llama_bench_version", pf.Lookup("llama-bench-version"))
 	_ = viper.BindPFlag("runtime_catalog_url", pf.Lookup("runtime-catalog-url"))
+	_ = viper.BindPFlag("log_format", pf.Lookup("log-format"))
+	_ = viper.BindPFlag("source", pf.Lookup("source"))
 }
 
 func initConfig() {
@@ -116,15 +120,28 @@ func getRuntimeCatalogURL() string {
 	return ""
 }
 
-// getSource resuelve la fuente de descubrimiento: flag > env > auto.
+// getSource resuelve la fuente de descubrimiento: flag > env/config (viper) > auto.
 func getSource() string {
 	if sourceMode != "" {
 		return sourceMode
+	}
+	if v := viper.GetString("source"); v != "" {
+		return v
 	}
 	if v := os.Getenv("NPU_OPTIMIZE_SOURCE"); v != "" {
 		return v
 	}
 	return "auto"
+}
+
+// newModelCatalogClient crea el cliente de catálogo con caché local en
+// ~/.npu-optimize/cache/model-catalog-v1.json (fallback offline).
+func newModelCatalogClient() *catalog.Client {
+	c := catalog.NewClient(catalogBaseURL())
+	if home, err := os.UserHomeDir(); err == nil && home != "" {
+		c.CachePath = filepath.Join(home, constants.CacheDir, "cache", "model-catalog-v1.json")
+	}
+	return c
 }
 
 func catalogBaseURL() string {
@@ -135,19 +152,24 @@ func catalogBaseURL() string {
 }
 
 // withCatalogSource conecta el catálogo propio según --source.
-// auto: prueba /v1/health y cae a HF si no responde. catalog|hf: forzado.
+// auto: prueba /v1/health y, si responde (o hay caché local), usa el
+// catálogo con fallback a HF. catalog|hf: forzado.
 func withCatalogSource(svc *recommend.Service) *recommend.Service {
 	switch getSource() {
 	case "hf":
 		return svc
 	case "catalog":
-		return svc.WithCatalog(catalog.NewClient(catalogBaseURL()))
+		return svc.WithCatalog(newModelCatalogClient())
 	default:
-		c := &http.Client{Timeout: 8 * time.Second}
+		client := newModelCatalogClient()
+		if _, err := os.Stat(client.CachePath); err == nil {
+			return svc.WithCatalogAuto(client)
+		}
+		c := &http.Client{Timeout: 5 * time.Second}
 		if resp, err := c.Get(catalogBaseURL() + "/v1/health"); err == nil {
 			resp.Body.Close()
-			if resp.StatusCode == 200 {
-				return svc.WithCatalog(catalog.NewClient(catalogBaseURL()))
+			if resp.StatusCode == http.StatusOK {
+				return svc.WithCatalogAuto(client)
 			}
 		} else {
 			slog.Debug("catalog unreachable, using HuggingFace", "err", err)

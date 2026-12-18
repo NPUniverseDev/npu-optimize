@@ -4,9 +4,9 @@ import (
 	"context"
 	"testing"
 
-	"github.com/Ericson246/npu-optimize/internal/backend"
-	"github.com/Ericson246/npu-optimize/internal/cache"
-	"github.com/Ericson246/npu-optimize/internal/hwinfo"
+	"github.com/NPUniverseDev/npu-optimize/internal/backend"
+	"github.com/NPUniverseDev/npu-optimize/internal/cache"
+	"github.com/NPUniverseDev/npu-optimize/internal/hwinfo"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

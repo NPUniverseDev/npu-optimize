@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Ericson246/npu-optimize/internal/hfclient"
-	"github.com/Ericson246/npu-optimize/internal/hwinfo"
+	"github.com/NPUniverseDev/npu-optimize/internal/hfclient"
+	"github.com/NPUniverseDev/npu-optimize/internal/hwinfo"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

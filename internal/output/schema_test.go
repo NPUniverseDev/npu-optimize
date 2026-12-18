@@ -106,7 +106,7 @@ func TestEncodeError_WithoutDetails(t *testing.T) {
 func testOutput(ver int, withRuntime bool, withBackendVersion string) *Output {
 	ts := time.Date(2026, 6, 24, 12, 0, 0, 0, time.UTC)
 	o := &Output{
-		Schema:              fmt.Sprintf("https://Ericson246.github.io/npu-optimize/schemas/v%d.json", ver),
+		Schema:              fmt.Sprintf("https://npuniversedev.github.io/npu-optimize/schemas/v%d.json", ver),
 		Version:             ver,
 		GeneratedAt:         ts,
 		ToolVersion:         "0.3.0",

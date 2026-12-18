@@ -7,7 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/Ericson246/npu-optimize/internal/constants"
+	"github.com/NPUniverseDev/npu-optimize/internal/constants"
 )
 
 type HTTPClient interface {

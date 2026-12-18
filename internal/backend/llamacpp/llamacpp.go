@@ -3,11 +3,11 @@ package llamacpp
 import (
 	"path/filepath"
 
-	"github.com/Ericson246/npu-optimize/internal/backend"
-	benchflow "github.com/Ericson246/npu-optimize/internal/benchmark"
-	"github.com/Ericson246/npu-optimize/internal/cache"
-	"github.com/Ericson246/npu-optimize/internal/hwinfo"
-	"github.com/Ericson246/npu-optimize/internal/llamabench"
+	"github.com/NPUniverseDev/npu-optimize/internal/backend"
+	benchflow "github.com/NPUniverseDev/npu-optimize/internal/benchmark"
+	"github.com/NPUniverseDev/npu-optimize/internal/cache"
+	"github.com/NPUniverseDev/npu-optimize/internal/hwinfo"
+	"github.com/NPUniverseDev/npu-optimize/internal/llamabench"
 )
 
 type Backend struct {

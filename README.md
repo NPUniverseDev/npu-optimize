@@ -1,10 +1,10 @@
 # npu-optimize
 
 [![Go](https://img.shields.io/badge/Go-1.26+-00ADD8?logo=go)](https://go.dev)
-[![CI](https://img.shields.io/github/actions/workflow/status/Ericson246/npu-optimize/ci.yml?branch=main&label=CI&logo=github)](https://github.com/Ericson246/npu-optimize/actions)
-[![Go Report Card](https://goreportcard.com/badge/github.com/Ericson246/npu-optimize)](https://goreportcard.com/report/github.com/Ericson246/npu-optimize)
+[![CI](https://img.shields.io/github/actions/workflow/status/NPUniverseDev/npu-optimize/ci.yml?branch=main&label=CI&logo=github)](https://github.com/NPUniverseDev/npu-optimize/actions)
+[![Go Report Card](https://goreportcard.com/badge/github.com/NPUniverseDev/npu-optimize)](https://goreportcard.com/report/github.com/NPUniverseDev/npu-optimize)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![GitHub Release](https://img.shields.io/github/v/release/Ericson246/npu-optimize?logo=github)](https://github.com/Ericson246/npu-optimize/releases)
+[![GitHub Release](https://img.shields.io/github/v/release/NPUniverseDev/npu-optimize?logo=github)](https://github.com/NPUniverseDev/npu-optimize/releases)
 
 **npu-optimize** detects your hardware, queries HuggingFace for GGUF models, calculates optimal inference configuration for [llama.cpp](https://github.com/ggml-org/llama.cpp), and optionally runs benchmarks to validate performance.
 
@@ -27,12 +27,12 @@ This detects your GPU (or CPU), queries HuggingFace for GGUF models, and outputs
 ### From source
 
 ```bash
-go install github.com/Ericson246/npu-optimize@latest
+go install github.com/NPUniverseDev/npu-optimize@latest
 ```
 
 ### From GitHub Releases
 
-Download the binary for your platform from the [releases page](https://github.com/Ericson246/npu-optimize/releases).
+Download the binary for your platform from the [releases page](https://github.com/NPUniverseDev/npu-optimize/releases).
 
 Pre-built binaries:
 - `linux/amd64`, `linux/arm64`
@@ -60,12 +60,13 @@ Available Commands:
 
 ```
       --config string                Path to config file
-      --llama-bench-version string   llama-bench version to use (default "b9180")
+      --llama-bench-version string   llama-bench version to use (default "b11177")
       --log-format string            Log format: text or json (default "text")
       --model-dir string             Directory for model files (default "./models")
   -o, --output string                Output format: json or text (default "json")
       --output-schema-version int    Requested output schema version (default 1, benchmark uses v4+)
       --runtime-catalog-url string   Override runtime catalog URL (default embedded catalog)
+      --source string                Model discovery: auto|catalog|hf (default auto; also NPU_OPTIMIZE_SOURCE)
   -t, --token string                 HuggingFace token (also reads HF_TOKEN, NPU_OPTIMIZE_TOKEN)
   -v, --verbose count                Verbosity level (-v, -vv, -vvv)
 ```
@@ -121,7 +122,7 @@ npu-optimize benchmark [flags]
 | `auto` | Automatically selects the best mode: discrete GPU ≥4GB VRAM → gpu-only; discrete GPU <4GB VRAM or integrated GPU → partial; no GPU → cpu |
 | `gpu-only` | Use only GPU VRAM. Requires a discrete GPU with ≥3 GB of VRAM (any vendor) |
 | `cpu` | Use only system RAM. Compatible with any hardware |
-| `partial` | Uses GPU VRAM + 30% of free system RAM |
+| `partial` | Uses GPU VRAM + 70% of free system RAM |
 
 ### `completion`
 
@@ -139,7 +140,7 @@ Available subcommands: `bash`, `fish`, `powershell`, `zsh`.
 
 ```json
 {
-  "$schema": "https://Ericson246.github.io/npu-optimize/schemas/v3.json",
+  "$schema": "https://npuniversedev.github.io/npu-optimize/schemas/v3.json",
   "version": 3,
   "generated_at": "2026-06-24T10:00:00Z",
   "tool_version": "0.3.0",
@@ -241,11 +242,11 @@ Available subcommands: `bash`, `fish`, `powershell`, `zsh`.
 
 ### Error schema
 
-When a non-zero exit code is returned, stdout contains an error JSON:
+When a non-zero exit code is returned, stderr contains an error JSON (stdout stays clean for piping):
 
 ```json
 {
-  "$schema": "https://Ericson246.github.io/npu-optimize/schemas/v3.json",
+  "$schema": "https://npuniversedev.github.io/npu-optimize/schemas/v3.json",
   "version": 3,
   "error": true,
   "error_code": 2,
@@ -262,10 +263,22 @@ When a non-zero exit code is returned, stdout contains an error JSON:
 | `2` | v0.2.0 | Adds `runtime_recommendation` with backend/version/URL |
 | `3` | v0.3.0 | `backends` as `BackendInfo[]` (name, version, detected_lib). Adds `num_parameters`, `quantization`, `score`, `arch_tier`. Adds `backend_version` in runtime recommendation |
 | `4` | v0.4.0 | Benchmark output: `llama_bench`, `proxy_benchmark`, calibrated throughput estimation, and selection tracing fields |
+| `5` | v0.5.x | Formalizes `inference_params.cache_ram` (#13) and `no_mmap: true` on full GPU offload (#14); same shape as v4 otherwise |
 
-Use `--output-schema-version` to request a specific version.
+Use `--output-schema-version` to request a specific version. `detect` caps at v5; `benchmark` remains v4 (which also carries `cache_ram` as an optional extension).
 
-Note: `benchmark` currently supports schema v4 only and normalizes requested versions to v4.
+---
+
+## Model discovery (catalog/v1)
+
+By default (`--source auto`) models are discovered from the curated NPU Universe catalog — the same `catalog/v1` contract used by NPU-Check:
+
+1. **API**: `GET https://catalog.npuniverse.com/v1/catalog` (no HuggingFace token required)
+2. **Snapshot**: latest release of [NPUniverseDev/model-catalog](https://github.com/NPUniverseDev/model-catalog), verified against its `.sha256` sidecar
+3. **Local cache**: `~/.npu-optimize/cache/model-catalog-v1.json` (offline fallback)
+4. **HuggingFace search** (last resort, only in `auto` mode)
+
+`--source catalog` forces steps 1–3 (fails if all are unavailable); `--source hf` uses HuggingFace only. Override the API base with `NPU_OPTIMIZE_CATALOG_URL`. Catalog sizes/hashes (`file_size_mb`, `file_hash_sha256`, `ram_min_mb`) pre-filter candidates locally; HuggingFace is only queried for the top finalists' GGUF headers.
 
 ---
 
@@ -283,7 +296,7 @@ Note: `benchmark` currently supports schema v4 only and normalizes requested ver
 
 1. CLI flags (highest)
 2. Environment variables (`NPU_OPTIMIZE_*`)
-3. Config file: `./.npu-optimize.yaml` → `~/.npu-optimize/config.yaml`
+3. Config file: `./config.yaml` → `~/.npu-optimize/config.yaml` → `~/.config/npu-optimize/config.yaml`
 
 ---
 
@@ -298,7 +311,7 @@ Note: `benchmark` currently supports schema v4 only and normalizes requested ver
 | Metal   | ❌      | ❌    | ✅     | ❌      |
 | CPU     | ✅      | ✅    | ✅     | ✅      |
 
-The [runtime catalog](docs/runtime-catalog.json) is synchronized daily from [ggml-org/llama.cpp](https://github.com/ggml-org/llama.cpp) and [Ericson246/llama.cpp](https://github.com/Ericson246/llama.cpp) (custom builds like Android Vulkan). It is embedded into the binary at build time for deterministic offline behavior; use `--runtime-catalog-url` only when you want to override it explicitly. See [sync-runtimes workflow](.github/workflows/sync-runtimes.yml).
+The [runtime catalog](docs/runtime-catalog.json) is synchronized weekly from [ggml-org/llama.cpp](https://github.com/ggml-org/llama.cpp) and [NPUniverseDev/llama.cpp](https://github.com/NPUniverseDev/llama.cpp) (custom builds like Android Vulkan). It is embedded into the binary at build time for deterministic offline behavior; use `--runtime-catalog-url` only when you want to override it explicitly. See [sync-runtimes workflow](.github/workflows/sync-runtimes.yml).
 
 ## Requirements
 

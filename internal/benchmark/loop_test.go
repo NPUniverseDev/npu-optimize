@@ -3,8 +3,8 @@ package benchmark
 import (
 	"testing"
 
-	"github.com/Ericson246/npu-optimize/internal/calculator"
-	"github.com/Ericson246/npu-optimize/internal/recommend"
+	"github.com/NPUniverseDev/npu-optimize/internal/calculator"
+	"github.com/NPUniverseDev/npu-optimize/internal/recommend"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

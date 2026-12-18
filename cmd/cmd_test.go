@@ -4,7 +4,8 @@ import (
 	"os"
 	"testing"
 
-	"github.com/Ericson246/npu-optimize/internal/hwinfo"
+	"github.com/NPUniverseDev/npu-optimize/internal/hwinfo"
+	"github.com/NPUniverseDev/npu-optimize/internal/recommend"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -262,6 +263,34 @@ func TestGetToken_PackageVarOverridesEnv(t *testing.T) {
 	defer os.Unsetenv("HF_TOKEN")
 
 	assert.Equal(t, "pkg-token", getToken())
+}
+
+func TestShouldDisableMMAP(t *testing.T) {
+	assert.True(t, shouldDisableMMAP(true, -1, true))
+	assert.False(t, shouldDisableMMAP(false, -1, true))
+	assert.False(t, shouldDisableMMAP(true, 20, true))
+	assert.False(t, shouldDisableMMAP(true, -1, false))
+	assert.False(t, shouldDisableMMAP(true, 0, true))
+}
+
+func TestRecommendedCacheRAMMB_FallbackByRAM(t *testing.T) {
+	small := &hwinfo.Info{RAMTotalMB: 8192, RAMFreeMB: 6000}
+	assert.Equal(t, 0, recommendedCacheRAMMB(small, nil, 16384))
+
+	mid := &hwinfo.Info{RAMTotalMB: 16384, RAMFreeMB: 12000}
+	assert.Equal(t, 512, recommendedCacheRAMMB(mid, nil, 16384))
+
+	big := &hwinfo.Info{RAMTotalMB: 65536, RAMFreeMB: 60000}
+	assert.Equal(t, 2048, recommendedCacheRAMMB(big, nil, 16384))
+}
+
+func TestRecommendedCacheRAMMB_WithHeaderCappedByBudget(t *testing.T) {
+	hdr := &recommend.GGUFHeader{NLayer: 32, NKVHeads: 8, HiddenSize: 4096}
+	// HeadDim derivado: HiddenSize/NHeads; sin NHeads el helper usa fallback por RAM.
+	hw := &hwinfo.Info{RAMTotalMB: 32768, RAMFreeMB: 4096}
+	got := recommendedCacheRAMMB(hw, hdr, 16384)
+	assert.LessOrEqual(t, got, 3072)
+	assert.GreaterOrEqual(t, got, 0)
 }
 
 func TestGetToken_Empty(t *testing.T) {

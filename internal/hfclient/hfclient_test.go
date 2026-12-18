@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Ericson246/npu-optimize/internal/cache"
+	"github.com/NPUniverseDev/npu-optimize/internal/cache"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
